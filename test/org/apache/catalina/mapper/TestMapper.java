@@ -278,6 +278,48 @@ public class TestMapper extends LoggingBaseTest {
     }
 
     @Test
+    public void testMapTrailingPeriod() throws Exception {
+        MappingData mappingData = new MappingData();
+        MessageBytes host = MessageBytes.newInstance();
+        host.setString("iowejoiejfoiew.");
+        MessageBytes uri = MessageBytes.newInstance();
+        uri.setString("/foo/bar/blah/bobou/foo");
+        uri.toChars();
+        uri.getCharChunk().setLimit(-1);
+
+        // The absolute form of a host name maps to the same host
+        mapper.map(host, uri, null, mappingData);
+        Assert.assertEquals("blah7", mappingData.host.getName());
+        Assert.assertEquals("context2", mappingData.context.getName());
+        Assert.assertEquals("wrapper5", mappingData.wrapper.getName());
+        // The host name must not be modified by the mapping
+        Assert.assertEquals("iowejoiejfoiew.", host.getCharChunk().toString());
+
+        // Wildcard hosts
+        mappingData.recycle();
+        uri.recycle();
+        uri.setString("/foo/bar/blah/bobou/foo");
+        uri.toChars();
+        uri.getCharChunk().setLimit(-1);
+        MessageBytes wildcard = MessageBytes.newInstance();
+        wildcard.setString("foo.net.");
+        mapper.map(wildcard, uri, null, mappingData);
+        Assert.assertEquals("blah16", mappingData.host.getName());
+        Assert.assertEquals("foo.net.", wildcard.getCharChunk().toString());
+
+        // An empty host name maps to the default host
+        mappingData.recycle();
+        uri.recycle();
+        uri.setString("/foo/bar/blah/bobou/foo");
+        uri.toChars();
+        uri.getCharChunk().setLimit(-1);
+        MessageBytes empty = MessageBytes.newInstance();
+        empty.setString("");
+        mapper.map(empty, uri, null, mappingData);
+        Assert.assertEquals("blah3", mappingData.host.getName());
+    }
+
+    @Test
     public void testAddRemoveContextVersion() throws Exception {
         final String hostName = "iowejoiejfoiew";
         final int iowPos = 4;
